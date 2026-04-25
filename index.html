@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Busca de Livros</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f8f9fa;
+    }
+    h1 {
+      color: #0056b3;
+    }
+    input, button {
+      margin: 10px 0;
+      padding: 8px;
+      font-size: 14px;
+    }
+    #livros {
+      border: 1px solid #ccc;
+      padding: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+      background: #fff;
+    }
+    .livro {
+      padding: 5px;
+      border-bottom: 1px solid #eee;
+    }
+    .livro.match {
+      background: #ffeb99;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Busca de Livros</h1>
+  <p>Busque por nome, autor ou termos parecidos.</p>
+
+  <label for="buscaInput">Pesquisar livro: </label>
+  <input type="text" id="buscaInput" placeholder="Nome do livro, autor, etc." />
+  <button onclick="buscarLivros()">Buscar</button>
+
+  <hr />
+  <div id="livros"></div>
+
+  <script>
+    // 1) Carrega o arquivo .html externo (lista de livros)
+    const arquivoLivros = "livros.html"; // mesmo diretório do index.html
+
+    async function carregarLivros() {
+      try {
+        const resp = await fetch(arquivoLivros);
+        if (!resp.ok) throw new Error("Arquivo não encontrado");
+        const html = await resp.text();
+        const temp = document.createElement("div");
+        temp.innerHTML = html;
+        const itens = Array.from(temp.querySelectorAll("[data-livro]")).map(el => el.textContent.trim());
+        localStorage.setItem("listaLivros", JSON.stringify(itens));
+        document.getElementById("livros").innerHTML = `
+          <p>Base de livros carregada: ${itens.length} registros.</p>
+        `;
+      } catch (err) {
+        document.getElementById("livros").innerHTML = `<p style="color:red;">Erro ao carregar ${arquivoLivros}: ${err.message}</p>`;
+      }
+    }
+
+    // 2) Função de busca (por substring, case‑insensitive)
+    function buscarLivros() {
+      const termo = document.getElementById("buscaInput").value.trim().toLowerCase();
+      const lista = JSON.parse(localStorage.getItem("listaLivros") || "[]");
+      const divLivros = document.getElementById("livros");
+
+      if (!termo) {
+        divLivros.innerHTML = `<p>Informe um termo para buscar.</p>`;
+        return;
+      }
+
+      const encontrados = lista.filter(livro =>
+        livro.toLowerCase().includes(termo)
+      );
+
+      if (encontrados.length === 0) {
+        divLivros.innerHTML = `<p>Nenhum livro encontrado para "${termo}".</p>`;
+        return;
+      }
+
+      const html = encontrados
+        .map(livro => `<div class="livro match">${livro}</div>`)
+        .join("");
+
+      divLivros.innerHTML = `
+        <p>Encontrados <strong>${encontrados.length}</strong> livros para "${termo}":</p>
+        ${html}
+      `;
+    }
+
+    // 3) Ao carregar a página, carrega a base automaticamente
+    window.onload = () => {
+      carregarLivros();
+    };
+  </script>
+</body>
+</html>
